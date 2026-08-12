@@ -3,7 +3,7 @@
  Retail demand forecasting system that combines machine learning, data warehousing, and business intelligence to predict product demand and analyze sales patterns. Includes automated data pipelines, forecasting models, economic/weather impact analysis, and an interactive dashboard for business insights.
 
 
-## 🚀 Quick Start
+## Quick Start
 
 ### 1. Install dependencies
 ```bash
@@ -26,7 +26,7 @@ Open **http://localhost:8000** in your browser.
 
 ---
 
-## 📊 Project Overview
+## Project Overview
 
 A complete demand forecasting pipeline built on Walmart retail data, IMF macroeconomic indicators, and weather data. Implements a full star-schema data warehouse with ETL, LightGBM ML model, and a modern BI dashboard.
 
@@ -37,7 +37,7 @@ A complete demand forecasting pipeline built on Walmart retail data, IMF macroec
 
 ---
 
-## 🗄️ Data Warehouse Design (Star Schema)
+## Data Warehouse Design (Star Schema)
 
 ```
                     ┌─────────────┐
@@ -60,7 +60,7 @@ Supplementary: imf_cpi_monthly (1,278 rows), forecasts (540 rows), etl_log
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 demand_forecasting_system/
@@ -87,7 +87,7 @@ demand_forecasting_system/
 
 ---
 
-## 🔧 Tech Stack
+## Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
@@ -101,7 +101,7 @@ demand_forecasting_system/
 
 ---
 
-## 📡 API Endpoints
+## API Endpoints
 
 | Endpoint | Description |
 |----------|-------------|
@@ -124,7 +124,7 @@ demand_forecasting_system/
 
 ---
 
-## 📋 Rubric Coverage
+## Rubric Coverage
 
 | Component | Marks | Implementation |
 |-----------|-------|----------------|
@@ -141,7 +141,7 @@ demand_forecasting_system/
 
 ---
 
-## 🌤️ Weather API Integration
+## Weather API Integration
 
 The system uses the **Open-Meteo Historical Archive API** (free, no API key required) to fetch daily temperature and precipitation for 5 US regions where Walmart stores are located:
 
@@ -155,7 +155,7 @@ If the Open-Meteo API is unavailable (network restrictions), the system automati
 
 ---
 
-## 📈 ML Model Features
+## ML Model Features
 
 | Layer | Features |
 |-------|---------|
