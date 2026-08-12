@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Demand Forecasting System — BI Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ═══════════════════════════ SIDEBAR ═══════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">Dq</div>
+    <div>
+      <div class="logo-text">DemandIQ</div>
+      <div class="logo-sub">Forecasting System</div>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Main</div>
+    <div class="nav-item active" onclick="showPage('overview')">Overview</div>
+    <div class="nav-item" onclick="showPage('sales')">Sales Analysis</div>
+    <div class="nav-item" onclick="showPage('stores')">Store Performance</div>
+    <div class="nav-item" onclick="showPage('forecast')">Demand Forecast</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">External Signals</div>
+    <div class="nav-item" onclick="showPage('economics')">Economic Signals</div>
+    <div class="nav-item" onclick="showPage('weather')">Weather Impact</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Data Warehouse</div>
+    <div class="nav-item" onclick="showPage('schema')">DW Schema</div>
+    <div class="nav-item" onclick="showPage('queries')">SQL Analytics</div>
+    <div class="nav-item" onclick="showPage('insights')">Insights</div>
+  </div>
+
+  <div class="sidebar-footer">
+    <span class="status-dot"></span>System Online<br/>
+    Walmart · IMF · Open-Meteo
+  </div>
+</aside>
+
+<!-- ═══════════════════════════ MAIN ══════════════════════════════════════ -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="pageTitle">Dashboard Overview</div>
+      <div class="page-sub" id="pageSub">Walmart Retail Demand Forecasting System · 2010–2012</div>
+    </div>
+    <div class="topbar-actions">
+      <span class="badge">45 Stores</span>
+      <span class="badge">143 Weeks</span>
+      <span class="badge">LightGBM Model</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ════ OVERVIEW ═══════════════════════════════════════════════════════ -->
+    <div class="page active" id="page-overview">
+      <div class="kpi-grid" id="kpi-grid">
+        <div class="loading"><div class="spinner"></div> Loading KPIs…</div>
+      </div>
+      <div class="chart-grid chart-grid-2">
+        <div class="chart-card wide">
+          <div class="card-header">
+            <div><div class="card-title">Monthly Sales Trend</div><div class="card-sub">Total weekly sales aggregated by month, all stores</div></div>
+          </div>
+          <div class="chart-wrap"><canvas id="monthlyTrendChart" height="100"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-grid chart-grid-3">
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">Sales by Season</div><div class="card-sub">Average weekly sales per season</div></div></div>
+          <div class="chart-wrap"><canvas id="seasonChart" height="180"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">Holiday Impact</div><div class="card-sub">Holiday vs. regular week comparison</div></div></div>
+          <div class="chart-wrap"><canvas id="holidayChart" height="180"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">Sales by Store Tier</div><div class="card-sub">Avg weekly sales by store size</div></div></div>
+          <div class="chart-wrap"><canvas id="tierChart" height="180"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ SALES ═══════════════════════════════════════════════════════════ -->
+    <div class="page" id="page-sales">
+      <div class="chart-grid">
+        <div class="chart-card full">
+          <div class="card-header">
+            <div><div class="card-title">Quarterly Sales Performance</div><div class="card-sub">Total sales revenue by quarter across all 45 stores</div></div>
+          </div>
+          <canvas id="quarterlyChart" height="80"></canvas>
+        </div>
+      </div>
+      <div class="chart-grid chart-grid-2">
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">Monthly Sales Heatmap</div><div class="card-sub">Average weekly sales by month, normalised</div></div></div>
+          <canvas id="monthHeatChart" height="240"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">Sales Tier Distribution</div><div class="card-sub">Proportion of weeks in each sales tier</div></div></div>
+          <canvas id="salesTierDonut" height="240"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="card-header"><div><div class="card-title">Year-over-Year Comparison</div><div class="card-sub">Annual sales totals — 2010, 2011, 2012</div></div></div>
+        <canvas id="yoyChart" height="80"></canvas>
+      </div>
+    </div>
+
+    <!-- ════ STORES ══════════════════════════════════════════════════════════ -->
+    <div class="page" id="page-stores">
+      <div class="chart-grid chart-grid-2">
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">Sales by Region</div><div class="card-sub">Total revenue per geographic region</div></div></div>
+          <canvas id="regionChart" height="200"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">Top 10 Stores by Revenue</div><div class="card-sub">Ranked by total sales over full period</div></div></div>
+          <canvas id="topStoresChart" height="200"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="card-header"><div><div class="card-title">All Stores — Performance Table</div><div class="card-sub">Complete ranking with region, tier and revenue share</div></div></div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="storeTable">
+            <thead><tr><th>Rank</th><th>Store</th><th>Region</th><th>Size Tier</th><th>City</th><th>Total Sales (M)</th><th>Avg Weekly</th><th>Revenue Share</th></tr></thead>
+            <tbody id="storeTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ FORECAST ════════════════════════════════════════════════════════ -->
+    <div class="page" id="page-forecast">
+      <div class="metrics-grid" id="model-metrics-grid">
+        <div class="loading"><div class="spinner"></div> Loading model metrics…</div>
+      </div>
+      <div class="forecast-controls">
+        <label style="font-size:13px;font-weight:500;">Store:</label>
+        <select class="store-select" id="forecastStoreSelect" onchange="loadForecastChart()">
+          <option value="">All Stores (Average)</option>
+        </select>
+      </div>
+      <div class="chart-card">
+        <div class="card-header">
+          <div><div class="card-title">12-Week Demand Forecast</div><div class="card-sub">LightGBM prediction with 95% confidence interval, recursive multi-step</div></div>
+        </div>
+        <canvas id="forecastChart" height="100"></canvas>
+      </div>
+      <div class="chart-grid chart-grid-2">
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">Feature Importance</div><div class="card-sub">Top 10 model drivers, LightGBM gain</div></div></div>
+          <canvas id="featureImportanceChart" height="260"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">Model Performance</div><div class="card-sub">WAPE comparison: LightGBM vs. baseline mean</div></div></div>
+          <canvas id="modelPerfChart" height="260"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ ECONOMICS ═══════════════════════════════════════════════════════ -->
+    <div class="page" id="page-economics">
+      <div class="chart-grid chart-grid-2">
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">CPI Trend (Walmart Data)</div><div class="card-sub">Consumer Price Index over 2010–2012</div></div></div>
+          <canvas id="cpiChart" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">Unemployment Rate</div><div class="card-sub">US unemployment rate over 2010–2012</div></div></div>
+          <canvas id="unempChart" height="220"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="card-header">
+          <div><div class="card-title">IMF CPI — Recent Trends (2017–2025)</div><div class="card-sub">US Consumer Price Index by category, IMF STA data</div></div>
+          <select class="store-select" id="imfCategorySelect" onchange="loadImfChart()" style="min-width:220px;">
+            <option value="All Items">All Items</option>
+          </select>
+        </div>
+        <canvas id="imfChart" height="90"></canvas>
+      </div>
+      <div class="chart-grid chart-grid-2">
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">CPI vs. Weekly Sales</div><div class="card-sub">Correlation between CPI level and average sales</div></div></div>
+          <canvas id="cpiSalesChart" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">Unemployment vs. Sales</div><div class="card-sub">Sales impact grouped by unemployment level</div></div></div>
+          <canvas id="unempSalesChart" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ WEATHER ═════════════════════════════════════════════════════════ -->
+    <div class="page" id="page-weather">
+      <div class="chart-grid chart-grid-2">
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">Temperature Impact on Sales</div><div class="card-sub">Average weekly sales by temperature category</div></div></div>
+          <canvas id="tempImpactChart" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">Fuel Price Impact</div><div class="card-sub">Sales response to fuel price category</div></div></div>
+          <canvas id="fuelChart" height="220"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="card-header"><div><div class="card-title">Temperature vs. Sales — Scatter</div><div class="card-sub">Average weekly sales at each temperature level, Open-Meteo + Walmart data</div></div></div>
+        <canvas id="tempScatterChart" height="90"></canvas>
+      </div>
+    </div>
+
+    <!-- ════ DW SCHEMA ═══════════════════════════════════════════════════════ -->
+    <div class="page" id="page-schema">
+      <div class="chart-card" style="margin-bottom:18px;">
+        <div class="card-header"><div><div class="card-title">Star Schema — Entity Relationship Overview</div></div></div>
+        <div class="schema-legend">
+          <div class="legend-chip"><span class="dot fact"></span>Dimension Tables (4)</div>
+          <div class="legend-chip"><span class="dot dim"></span>Fact Table (1)</div>
+          <div class="legend-chip"><span class="dot supp"></span>Supplementary (2)</div>
+        </div>
+        <div class="schema-note">
+          <strong>fact_sales</strong> → dim_date · dim_store · dim_weather · dim_economics<br/>
+          Supplementary: imf_cpi_monthly · forecasts · etl_log
+        </div>
+      </div>
+      <div class="schema-grid" id="schemaGrid">
+        <div class="loading"><div class="spinner"></div> Loading schema…</div>
+      </div>
+    </div>
+
+    <!-- ════ SQL QUERIES ═════════════════════════════════════════════════════ -->
+    <div class="page" id="page-queries">
+      <div id="sqlQueriesContainer">
+        <div class="loading"><div class="spinner"></div> Loading queries…</div>
+      </div>
+    </div>
+
+    <!-- ════ INSIGHTS ════════════════════════════════════════════════════════ -->
+    <div class="page" id="page-insights">
+      <div class="insight-grid" id="insightsGrid">
+        <div class="loading"><div class="spinner"></div> Generating insights…</div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script src="{{ url_for('static', path='script.js') }}"></script>
+</body>
+</html>

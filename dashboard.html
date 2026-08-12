@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Demand Forecasting System — BI Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --primary:    #4F46E5;
+    --primary-lt: #EEF2FF;
+    --primary-dk: #3730A3;
+    --success:    #10B981;
+    --warning:    #F59E0B;
+    --danger:     #EF4444;
+    --info:       #3B82F6;
+    --bg:         #F8FAFC;
+    --surface:    #FFFFFF;
+    --border:     #E2E8F0;
+    --text:       #1E293B;
+    --text-md:    #475569;
+    --text-sm:    #94A3B8;
+    --sidebar-w:  240px;
+    --radius:     12px;
+    --shadow:     0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+    --shadow-md:  0 4px 12px rgba(0,0,0,.08);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); display:flex; height:100vh; overflow:hidden; }
+
+  /* ── Sidebar ─────────────────────────────────────────────── */
+  .sidebar {
+    width: var(--sidebar-w); background:var(--surface); border-right:1px solid var(--border);
+    display:flex; flex-direction:column; flex-shrink:0; overflow-y:auto;
+  }
+  .sidebar-logo {
+    padding:20px 16px 16px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:10px;
+  }
+  .logo-icon {
+    width:36px; height:36px; background:var(--primary); border-radius:8px;
+    display:flex; align-items:center; justify-content:center; color:#fff; font-size:18px;
+  }
+  .logo-text { font-size:14px; font-weight:700; color:var(--text); line-height:1.3; }
+  .logo-sub  { font-size:11px; color:var(--text-sm); }
+  .nav-section { padding:16px 12px 8px; }
+  .nav-label { font-size:10px; font-weight:600; color:var(--text-sm); text-transform:uppercase; letter-spacing:.6px; padding:0 6px 8px; }
+  .nav-item {
+    display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:8px;
+    cursor:pointer; font-size:13px; font-weight:500; color:var(--text-md);
+    transition:all .15s; margin-bottom:2px;
+  }
+  .nav-item:hover { background:var(--primary-lt); color:var(--primary); }
+  .nav-item.active { background:var(--primary-lt); color:var(--primary); font-weight:600; }
+  .nav-item .icon { font-size:16px; width:20px; text-align:center; }
+  .sidebar-footer { margin-top:auto; padding:16px; border-top:1px solid var(--border); font-size:11px; color:var(--text-sm); }
+  .status-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--success); margin-right:5px; }
+
+  /* ── Main Content ────────────────────────────────────────── */
+  .main { flex:1; overflow-y:auto; display:flex; flex-direction:column; }
+  .topbar {
+    background:var(--surface); border-bottom:1px solid var(--border);
+    padding:14px 28px; display:flex; align-items:center; justify-content:space-between;
+    position:sticky; top:0; z-index:10;
+  }
+  .page-title { font-size:16px; font-weight:700; }
+  .page-sub   { font-size:12px; color:var(--text-sm); margin-top:1px; }
+  .topbar-actions { display:flex; gap:10px; align-items:center; }
+  .badge { background:var(--primary-lt); color:var(--primary); font-size:11px; font-weight:600; padding:4px 10px; border-radius:20px; }
+  .btn-refresh {
+    background:var(--primary); color:#fff; border:none; border-radius:8px;
+    padding:7px 14px; font-size:12px; font-weight:600; cursor:pointer; transition:background .15s;
+  }
+  .btn-refresh:hover { background:var(--primary-dk); }
+
+  .content { padding:24px 28px; }
+
+  /* ── Section Pages ───────────────────────────────────────── */
+  .page { display:none; }
+  .page.active { display:block; }
+
+  /* ── KPI Cards ───────────────────────────────────────────── */
+  .kpi-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:16px; margin-bottom:24px; }
+  .kpi-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:20px; box-shadow:var(--shadow);
+  }
+  .kpi-label { font-size:12px; color:var(--text-sm); font-weight:500; margin-bottom:6px; }
+  .kpi-value { font-size:24px; font-weight:700; color:var(--text); }
+  .kpi-sub   { font-size:11px; color:var(--text-sm); margin-top:4px; }
+  .kpi-badge { display:inline-block; font-size:11px; font-weight:600; padding:2px 8px; border-radius:20px; margin-top:6px; }
+  .kpi-badge.up   { background:#DCFCE7; color:#15803D; }
+  .kpi-badge.down { background:#FEE2E2; color:#B91C1C; }
+  .kpi-badge.info { background:var(--primary-lt); color:var(--primary); }
+
+  /* ── Chart Cards ─────────────────────────────────────────── */
+  .chart-grid { display:grid; gap:20px; margin-bottom:24px; }
+  .chart-grid-2 { grid-template-columns:1fr 1fr; }
+  .chart-grid-3 { grid-template-columns:1fr 1fr 1fr; }
+  .chart-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:20px; box-shadow:var(--shadow);
+  }
+  .chart-card.wide  { grid-column:span 2; }
+  .chart-card.full  { grid-column:1 / -1; }
+  .card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .card-title  { font-size:14px; font-weight:600; }
+  .card-sub    { font-size:12px; color:var(--text-sm); margin-top:2px; }
+  .chart-wrap  { position:relative; }
+
+  /* ── Table ───────────────────────────────────────────────── */
+  .data-table { width:100%; border-collapse:collapse; font-size:13px; }
+  .data-table th {
+    text-align:left; padding:10px 12px; background:#F8FAFC; font-size:11px;
+    font-weight:600; color:var(--text-sm); text-transform:uppercase; letter-spacing:.4px;
+    border-bottom:1px solid var(--border);
+  }
+  .data-table td { padding:10px 12px; border-bottom:1px solid #F1F5F9; }
+  .data-table tr:last-child td { border-bottom:none; }
+  .data-table tr:hover td { background:#FAFAFA; }
+  .rank-badge { background:var(--primary-lt); color:var(--primary); font-weight:700; font-size:12px; padding:2px 8px; border-radius:6px; }
+
+  /* ── Schema Viewer ───────────────────────────────────────── */
+  .schema-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; }
+  .schema-table-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px; box-shadow:var(--shadow);
+  }
+  .schema-table-name { font-size:13px; font-weight:700; color:var(--primary); margin-bottom:4px; display:flex; align-items:center; gap:6px; }
+  .schema-row-count  { font-size:11px; color:var(--text-sm); margin-bottom:12px; }
+  .schema-col { display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid #F1F5F9; font-size:12px; }
+  .schema-col:last-child { border-bottom:none; }
+  .col-name { font-weight:500; flex:1; }
+  .col-type { font-size:11px; color:var(--text-sm); background:#F1F5F9; padding:1px 6px; border-radius:4px; }
+  .col-pk   { font-size:10px; font-weight:700; color:var(--warning); background:#FEF3C7; padding:1px 5px; border-radius:4px; }
+  .table-type-tag { font-size:10px; font-weight:600; padding:2px 7px; border-radius:20px; }
+  .tag-fact { background:#DCFCE7; color:#166534; }
+  .tag-dim  { background:var(--primary-lt); color:var(--primary); }
+  .tag-supp { background:#FEF3C7; color:#92400E; }
+
+  /* ── SQL Queries ─────────────────────────────────────────── */
+  .sql-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:16px; overflow:hidden; box-shadow:var(--shadow); }
+  .sql-header { padding:14px 16px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; }
+  .sql-header:hover { background:#F8FAFC; }
+  .sql-qname { font-size:13px; font-weight:600; }
+  .sql-body  { display:none; padding:0 16px 16px; }
+  .sql-body.open { display:block; }
+  pre { background:#1E293B; color:#E2E8F0; border-radius:8px; padding:16px; font-size:12px; overflow-x:auto; white-space:pre-wrap; line-height:1.6; }
+  .run-btn { background:var(--success); color:#fff; border:none; border-radius:6px; padding:6px 14px; font-size:12px; font-weight:600; cursor:pointer; margin-top:10px; }
+  .query-result { margin-top:12px; overflow-x:auto; }
+
+  /* ── Insights ────────────────────────────────────────────── */
+  .insight-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .insight-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:20px; box-shadow:var(--shadow); position:relative; overflow:hidden;
+  }
+  .insight-card::before {
+    content:''; position:absolute; left:0; top:0; bottom:0; width:4px;
+  }
+  .insight-card.green::before  { background:var(--success); }
+  .insight-card.blue::before   { background:var(--primary); }
+  .insight-card.orange::before { background:var(--warning); }
+  .insight-card.red::before    { background:var(--danger); }
+  .insight-icon { font-size:28px; margin-bottom:10px; }
+  .insight-title { font-size:14px; font-weight:700; margin-bottom:6px; }
+  .insight-body  { font-size:13px; color:var(--text-md); line-height:1.6; }
+
+  /* ── Forecast ────────────────────────────────────────────── */
+  .forecast-controls { display:flex; gap:12px; margin-bottom:20px; align-items:center; flex-wrap:wrap; }
+  .store-select {
+    padding:8px 12px; border:1px solid var(--border); border-radius:8px;
+    font-size:13px; background:var(--surface); color:var(--text); cursor:pointer;
+    min-width:160px;
+  }
+  .metrics-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; margin-bottom:20px; }
+  .metric-chip {
+    background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    padding:14px 16px; box-shadow:var(--shadow);
+  }
+  .metric-chip .label { font-size:11px; color:var(--text-sm); margin-bottom:4px; }
+  .metric-chip .value { font-size:18px; font-weight:700; }
+
+  /* ── Loading ─────────────────────────────────────────────── */
+  .loading { display:flex; align-items:center; justify-content:center; height:200px; color:var(--text-sm); gap:10px; }
+  .spinner { width:20px; height:20px; border:2px solid var(--border); border-top-color:var(--primary); border-radius:50%; animation:spin .6s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* ── Responsive ──────────────────────────────────────────── */
+  @media(max-width:900px) {
+    .chart-grid-2, .chart-grid-3 { grid-template-columns:1fr; }
+    .chart-card.wide { grid-column:span 1; }
+    .insight-grid { grid-template-columns:1fr; }
+    .sidebar { width:200px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ SIDEBAR ═══════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">📊</div>
+    <div>
+      <div class="logo-text">DemandIQ</div>
+      <div class="logo-sub">Forecasting System</div>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Main</div>
+    <div class="nav-item active" onclick="showPage('overview')"><span class="icon">🏠</span>Overview</div>
+    <div class="nav-item" onclick="showPage('sales')"><span class="icon">📈</span>Sales Analysis</div>
+    <div class="nav-item" onclick="showPage('stores')"><span class="icon">🏪</span>Store Performance</div>
+    <div class="nav-item" onclick="showPage('forecast')"><span class="icon">🔮</span>Demand Forecast</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">External Signals</div>
+    <div class="nav-item" onclick="showPage('economics')"><span class="icon">📉</span>Economic Signals</div>
+    <div class="nav-item" onclick="showPage('weather')"><span class="icon">🌤</span>Weather Impact</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Data Warehouse</div>
+    <div class="nav-item" onclick="showPage('schema')"><span class="icon">🗄️</span>DW Schema</div>
+    <div class="nav-item" onclick="showPage('queries')"><span class="icon">🔍</span>SQL Analytics</div>
+    <div class="nav-item" onclick="showPage('insights')"><span class="icon">💡</span>Insights</div>
+  </div>
+
+  <div class="sidebar-footer">
+    <span class="status-dot"></span>System Online<br/>
+    Walmart · IMF · Open-Meteo
+  </div>
+</aside>
+
+<!-- ═══════════════════════════ MAIN ══════════════════════════════════════ -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="pageTitle">Dashboard Overview</div>
+      <div class="page-sub" id="pageSub">Walmart Retail Demand Forecasting System · 2010–2012</div>
+    </div>
+    <div class="topbar-actions">
+      <span class="badge">45 Stores</span>
+      <span class="badge">143 Weeks</span>
+      <span class="badge">LightGBM Model</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ════ OVERVIEW ═══════════════════════════════════════════════════════ -->
+    <div class="page active" id="page-overview">
+      <div class="kpi-grid" id="kpi-grid">
+        <div class="loading"><div class="spinner"></div> Loading KPIs…</div>
+      </div>
+      <div class="chart-grid chart-grid-2">
+        <div class="chart-card wide">
+          <div class="card-header">
+            <div><div class="card-title">📈 Monthly Sales Trend</div><div class="card-sub">Total weekly sales aggregated by month (all stores)</div></div>
+          </div>
+          <div class="chart-wrap"><canvas id="monthlyTrendChart" height="100"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-grid chart-grid-3">
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">🌿 Sales by Season</div><div class="card-sub">Average weekly sales per season</div></div></div>
+          <div class="chart-wrap"><canvas id="seasonChart" height="180"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">🎉 Holiday Impact</div><div class="card-sub">Holiday vs regular week comparison</div></div></div>
+          <div class="chart-wrap"><canvas id="holidayChart" height="180"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">🏷️ Sales by Store Tier</div><div class="card-sub">Avg weekly sales by store size</div></div></div>
+          <div class="chart-wrap"><canvas id="tierChart" height="180"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ SALES ═══════════════════════════════════════════════════════════ -->
+    <div class="page" id="page-sales">
+      <div class="chart-grid">
+        <div class="chart-card full">
+          <div class="card-header">
+            <div><div class="card-title">📊 Quarterly Sales Performance</div><div class="card-sub">Total sales revenue by quarter across all 45 stores</div></div>
+          </div>
+          <canvas id="quarterlyChart" height="80"></canvas>
+        </div>
+      </div>
+      <div class="chart-grid chart-grid-2">
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">📅 Monthly Sales Heatmap</div><div class="card-sub">Average weekly sales by month (normalised)</div></div></div>
+          <canvas id="monthHeatChart" height="240"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">📦 Sales Tier Distribution</div><div class="card-sub">Proportion of weeks in each sales tier</div></div></div>
+          <canvas id="salesTierDonut" height="240"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="card-header"><div><div class="card-title">📋 Year-over-Year Comparison</div><div class="card-sub">Annual sales totals — 2010, 2011, 2012</div></div></div>
+        <canvas id="yoyChart" height="80"></canvas>
+      </div>
+    </div>
+
+    <!-- ════ STORES ══════════════════════════════════════════════════════════ -->
+    <div class="page" id="page-stores">
+      <div class="chart-grid chart-grid-2">
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">🗺️ Sales by Region</div><div class="card-sub">Total revenue per geographic region</div></div></div>
+          <canvas id="regionChart" height="200"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">🏆 Top 10 Stores by Revenue</div><div class="card-sub">Ranked by total sales over full period</div></div></div>
+          <canvas id="topStoresChart" height="200"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="card-header"><div><div class="card-title">📊 All Stores — Performance Table</div><div class="card-sub">Complete ranking with region, tier and revenue share</div></div></div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="storeTable">
+            <thead><tr><th>Rank</th><th>Store</th><th>Region</th><th>Size Tier</th><th>City</th><th>Total Sales (M)</th><th>Avg Weekly</th><th>Revenue Share</th></tr></thead>
+            <tbody id="storeTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ FORECAST ════════════════════════════════════════════════════════ -->
+    <div class="page" id="page-forecast">
+      <div class="metrics-grid" id="model-metrics-grid">
+        <div class="loading"><div class="spinner"></div> Loading model metrics…</div>
+      </div>
+      <div class="forecast-controls">
+        <label style="font-size:13px;font-weight:500;">Store:</label>
+        <select class="store-select" id="forecastStoreSelect" onchange="loadForecastChart()">
+          <option value="">All Stores (Average)</option>
+        </select>
+      </div>
+      <div class="chart-card">
+        <div class="card-header">
+          <div><div class="card-title">🔮 12-Week Demand Forecast</div><div class="card-sub">LightGBM prediction with 95% confidence interval — recursive multi-step</div></div>
+        </div>
+        <canvas id="forecastChart" height="100"></canvas>
+      </div>
+      <div class="chart-grid chart-grid-2">
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">📊 Feature Importance</div><div class="card-sub">Top 10 model drivers (LightGBM gain)</div></div></div>
+          <canvas id="featureImportanceChart" height="260"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">📈 Model Performance</div><div class="card-sub">WAPE comparison: LightGBM vs baseline mean</div></div></div>
+          <canvas id="modelPerfChart" height="260"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ ECONOMICS ═══════════════════════════════════════════════════════ -->
+    <div class="page" id="page-economics">
+      <div class="chart-grid chart-grid-2">
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">💲 CPI Trend (Walmart Data)</div><div class="card-sub">Consumer Price Index over 2010–2012</div></div></div>
+          <canvas id="cpiChart" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">👔 Unemployment Rate</div><div class="card-sub">US Unemployment Rate over 2010–2012</div></div></div>
+          <canvas id="unempChart" height="220"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="card-header">
+          <div><div class="card-title">📊 IMF CPI — Recent Trends (2017–2025)</div><div class="card-sub">US Consumer Price Index by category (IMF STA data)</div></div>
+          <select class="store-select" id="imfCategorySelect" onchange="loadImfChart()" style="min-width:220px;">
+            <option value="All Items">All Items</option>
+          </select>
+        </div>
+        <canvas id="imfChart" height="90"></canvas>
+      </div>
+      <div class="chart-grid chart-grid-2">
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">🔗 CPI vs Weekly Sales</div><div class="card-sub">Correlation between CPI level and average sales</div></div></div>
+          <canvas id="cpiSalesChart" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">🔗 Unemployment vs Sales</div><div class="card-sub">Sales impact grouped by unemployment level</div></div></div>
+          <canvas id="unempSalesChart" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ WEATHER ═════════════════════════════════════════════════════════ -->
+    <div class="page" id="page-weather">
+      <div class="chart-grid chart-grid-2">
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">🌡️ Temperature Impact on Sales</div><div class="card-sub">Average weekly sales by temperature category</div></div></div>
+          <canvas id="tempImpactChart" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div><div class="card-title">⛽ Fuel Price Impact</div><div class="card-sub">Sales response to fuel price category</div></div></div>
+          <canvas id="fuelChart" height="220"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="card-header"><div><div class="card-title">🌡️ Temperature vs Sales — Scatter</div><div class="card-sub">Average weekly sales at each temperature level (Open-Meteo + Walmart data)</div></div></div>
+        <canvas id="tempScatterChart" height="90"></canvas>
+      </div>
+    </div>
+
+    <!-- ════ DW SCHEMA ═══════════════════════════════════════════════════════ -->
+    <div class="page" id="page-schema">
+      <div class="chart-card" style="margin-bottom:20px;">
+        <div class="card-header"><div><div class="card-title">Star Schema — Entity Relationship Overview</div></div></div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-md);padding:8px 0;">
+          <div style="background:var(--primary-lt);color:var(--primary);padding:6px 12px;border-radius:8px;font-weight:600;">🔵 Dimension Tables (4)</div>
+          <div style="background:#DCFCE7;color:#166534;padding:6px 12px;border-radius:8px;font-weight:600;">🟢 Fact Table (1)</div>
+          <div style="background:#FEF3C7;color:#92400E;padding:6px 12px;border-radius:8px;font-weight:600;">🟡 Supplementary (2)</div>
+        </div>
+        <div style="font-size:13px;color:var(--text-md);margin-top:10px;line-height:1.8;">
+          <strong>fact_sales</strong> → dim_date · dim_store · dim_weather · dim_economics<br/>
+          Supplementary: imf_cpi_monthly · forecasts · etl_log
+        </div>
+      </div>
+      <div class="schema-grid" id="schemaGrid">
+        <div class="loading"><div class="spinner"></div> Loading schema…</div>
+      </div>
+    </div>
+
+    <!-- ════ SQL QUERIES ═════════════════════════════════════════════════════ -->
+    <div class="page" id="page-queries">
+      <div id="sqlQueriesContainer">
+        <div class="loading"><div class="spinner"></div> Loading queries…</div>
+      </div>
+    </div>
+
+    <!-- ════ INSIGHTS ════════════════════════════════════════════════════════ -->
+    <div class="page" id="page-insights">
+      <div class="insight-grid" id="insightsGrid">
+        <div class="loading"><div class="spinner"></div> Generating insights…</div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+// ══ Config ════════════════════════════════════════════════════════════════════
+const API = '';
+const COLORS = {
+  primary: '#4F46E5', success: '#10B981', warning: '#F59E0B',
+  danger: '#EF4444', info: '#3B82F6', purple: '#8B5CF6',
+  pink: '#EC4899', teal: '#14B8A6',
+};
+const PALETTE = [COLORS.primary, COLORS.success, COLORS.warning, COLORS.danger,
+                 COLORS.info, COLORS.purple, COLORS.pink, COLORS.teal,
+                 '#F97316','#06B6D4','#84CC16','#A855F7'];
+Chart.defaults.font.family = 'Inter';
+Chart.defaults.color = '#94A3B8';
+const charts = {};
+
+// ══ Navigation ════════════════════════════════════════════════════════════════
+const PAGE_META = {
+  overview:  { title:'Dashboard Overview',       sub:'Top KPIs and summary charts — all 45 Walmart stores (2010–2012)' },
+  sales:     { title:'Sales Analysis',           sub:'Monthly, quarterly and seasonal breakdown' },
+  stores:    { title:'Store Performance',        sub:'Regional rankings and per-store metrics' },
+  forecast:  { title:'Demand Forecast',          sub:'LightGBM 12-week forward predictions with confidence bands' },
+  economics: { title:'Economic Signals',         sub:'CPI, unemployment and IMF macro indicators' },
+  weather:   { title:'Weather Impact',           sub:'Temperature and fuel price effect on sales (Open-Meteo API)' },
+  schema:    { title:'Data Warehouse Schema',    sub:'Star schema — fact_sales + 4 dimension tables' },
+  queries:   { title:'SQL Analytics Queries',    sub:'8 analytical queries over the star schema — run interactively' },
+  insights:  { title:'Insights & Recommendations', sub:'Data-driven findings and strategic actions' },
+};
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick').includes("'"+name+"'")) n.classList.add('active');
+  });
+  const meta = PAGE_META[name] || {};
+  document.getElementById('pageTitle').textContent = meta.title || name;
+  document.getElementById('pageSub').textContent   = meta.sub   || '';
+  // Lazy load
+  if (name === 'overview')   loadOverview();
+  if (name === 'sales')      loadSales();
+  if (name === 'stores')     loadStores();
+  if (name === 'forecast')   loadForecast();
+  if (name === 'economics')  loadEconomics();
+  if (name === 'weather')    loadWeather();
+  if (name === 'schema')     loadSchema();
+  if (name === 'queries')    loadQueries();
+  if (name === 'insights')   loadInsights();
+}
+
+async function api(path) {
+  const r = await fetch(API + path);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+function fmtM(v) { return '$'+(+v).toFixed(2)+'M'; }
+function fmtK(v) { return '$'+(+v/1000).toFixed(1)+'K'; }
+function fmtN(v) { return (+v).toLocaleString('en-US',{maximumFractionDigits:0}); }
+
+// ══ OVERVIEW ═════════════════════════════════════════════════════════════════
+let overviewLoaded = false;
+async function loadOverview() {
+  if (overviewLoaded) return;
+  overviewLoaded = true;
+
+  // KPIs
+  try {
+    const k = await api('/api/kpis');
+    document.getElementById('kpi-grid').innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value">${fmtM(k.total_sales_millions)}</div>
+        <div class="kpi-sub">Across all 45 stores (2010–2012)</div>
+        <span class="kpi-badge info">${k.total_weeks} weeks</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Avg Weekly Sales</div>
+        <div class="kpi-value">${fmtK(k.avg_weekly_sales)}</div>
+        <div class="kpi-sub">Per store per week</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Holiday Lift</div>
+        <div class="kpi-value">${(+k.holiday_lift_pct||0).toFixed(1)}%</div>
+        <div class="kpi-sub">vs regular weeks</div>
+        <span class="kpi-badge ${(+k.holiday_lift_pct||0)>0?'up':'down'}">${(+k.holiday_lift_pct||0)>0?'▲':'▼'} Impact</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Peak Weekly Sales</div>
+        <div class="kpi-value">${fmtM((+k.peak_weekly_sales||0)/1e6)}</div>
+        <div class="kpi-sub">Single store single week</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Stores</div>
+        <div class="kpi-value">${k.total_stores}</div>
+        <div class="kpi-sub">US retail locations</div>
+        <span class="kpi-badge info">5 Regions</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Data Period</div>
+        <div class="kpi-value">2.7 yrs</div>
+        <div class="kpi-sub">Feb 2010 — Oct 2012</div>
+      </div>
+    `;
+  } catch(e) { console.error(e); }
+
+  // Monthly Trend
+  try {
+    const d = await api('/api/sales/monthly');
+    mkChart('monthlyTrendChart', 'line', {
+      labels: d.map(r => r.period),
+      datasets: [{
+        label: 'Total Sales ($M)',
+        data:  d.map(r => +r.total_sales_m),
+        borderColor: COLORS.primary, backgroundColor: 'rgba(79,70,229,.08)',
+        fill:true, tension:.4, pointRadius:3, borderWidth:2
+      }]
+    }, { scales:{ y:{ ticks:{ callback:v=>'$'+v+'M' } } } });
+  } catch(e) { console.error(e); }
+
+  // Season
+  try {
+    const d = await api('/api/sales/seasonal');
+    mkChart('seasonChart', 'bar', {
+      labels: d.map(r=>r.season),
+      datasets: [{ label:'Avg Weekly Sales', data:d.map(r=>+r.avg_weekly_sales),
+        backgroundColor:PALETTE, borderRadius:6 }]
+    }, { plugins:{legend:{display:false}}, scales:{y:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'K'}}} });
+  } catch(e) {}
+
+  // Holiday
+  try {
+    const d = await api('/api/sales/holiday-impact');
+    mkChart('holidayChart', 'doughnut', {
+      labels: d.map(r=>r.week_type),
+      datasets: [{ data:d.map(r=>+r.avg_sales),
+        backgroundColor:[COLORS.warning, COLORS.info], borderWidth:0 }]
+    }, { plugins:{legend:{position:'bottom'}} });
+  } catch(e) {}
+
+  // Tier
+  try {
+    const d = await api('/api/stores/by-tier');
+    mkChart('tierChart', 'bar', {
+      labels: d.map(r=>r.size_tier),
+      datasets: [{ label:'Avg Weekly ($)', data:d.map(r=>+r.avg_weekly_sales),
+        backgroundColor:[COLORS.primary,COLORS.success,COLORS.warning], borderRadius:6 }]
+    }, { plugins:{legend:{display:false}}, scales:{y:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'K'}}} });
+  } catch(e) {}
+}
+
+// ══ SALES ════════════════════════════════════════════════════════════════════
+let salesLoaded = false;
+async function loadSales() {
+  if (salesLoaded) return; salesLoaded = true;
+  try {
+    const d = await api('/api/sales/quarterly');
+    mkChart('quarterlyChart', 'bar', {
+      labels: d.map(r=>r.period),
+      datasets: [{
+        label:'Total Sales ($M)', data:d.map(r=>+r.total_sales_m),
+        backgroundColor: d.map((_,i)=>`hsl(${230+i*8},65%,${55+i*2}%)`), borderRadius:6
+      }]
+    }, { scales:{y:{ticks:{callback:v=>'$'+v+'M'}}} });
+  } catch(e) {}
+
+  try {
+    const d = await api('/api/sales/monthly');
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const byMonth = {};
+    d.forEach(r=>{ if(!byMonth[r.month]) byMonth[r.month]=[]; byMonth[r.month].push(+r.avg_weekly_sales); });
+    const avgs = months.map((_,i)=>{ const v=byMonth[i+1]; return v?v.reduce((a,b)=>a+b,0)/v.length:0; });
+    mkChart('monthHeatChart', 'bar', {
+      labels: months,
+      datasets: [{ label:'Avg Weekly Sales', data:avgs,
+        backgroundColor: avgs.map(v=>`rgba(79,70,229,${0.3+0.7*(v/Math.max(...avgs))})`), borderRadius:6 }]
+    }, { indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'K'}}} });
+  } catch(e) {}
+
+  try {
+    const d = await api('/api/sales/seasonal');
+    mkChart('salesTierDonut','doughnut',{
+      labels:d.map(r=>r.season),
+      datasets:[{data:d.map(r=>+r.total_sales_m),backgroundColor:PALETTE.slice(0,4),borderWidth:0}]
+    },{plugins:{legend:{position:'bottom'}}});
+  } catch(e) {}
+
+  try {
+    const d = await api('/api/stores/yoy');
+    const years = [...new Set(d.map(r=>r.year))].sort();
+    const stores = [...new Set(d.map(r=>r.store_id))].sort((a,b)=>a-b);
+    const totals = years.map(y => d.filter(r=>r.year===y).reduce((s,r)=>s+ +r.annual_sales_m,0).toFixed(2));
+    mkChart('yoyChart','bar',{
+      labels:years.map(y=>'Year '+y),
+      datasets:[{label:'Total Annual Sales ($M)',data:totals,
+        backgroundColor:[COLORS.info,COLORS.primary,COLORS.purple],borderRadius:8}]
+    },{scales:{y:{ticks:{callback:v=>'$'+v+'M'}}}});
+  } catch(e) {}
+}
+
+// ══ STORES ═══════════════════════════════════════════════════════════════════
+let storesLoaded = false;
+async function loadStores() {
+  if (storesLoaded) return; storesLoaded = true;
+  try {
+    const d = await api('/api/stores/by-region');
+    mkChart('regionChart','bar',{
+      labels:d.map(r=>r.region.replace('_',' ')),
+      datasets:[{label:'Total Sales ($M)',data:d.map(r=>+r.total_sales_m),
+        backgroundColor:PALETTE,borderRadius:8}]
+    },{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'$'+v+'M'}}}});
+  } catch(e) {}
+
+  try {
+    const d = await api('/api/stores/top?limit=10');
+    mkChart('topStoresChart','bar',{
+      labels:d.map(r=>'Store '+r.store_id),
+      datasets:[{label:'Total Sales ($M)',data:d.map(r=>+r.total_sales_m),
+        backgroundColor:d.map((_,i)=>PALETTE[i]),borderRadius:6}]
+    },{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>'$'+v+'M'}}}});
+  } catch(e) {}
+
+  try {
+    const d = await api('/api/stores/top?limit=45');
+    const tb = document.getElementById('storeTableBody');
+    tb.innerHTML = d.map((r,i)=>`
+      <tr>
+        <td><span class="rank-badge">#${i+1}</span></td>
+        <td><strong>Store ${r.store_id}</strong></td>
+        <td>${(r.region||'').replace('_',' ')}</td>
+        <td>${r.size_tier}</td>
+        <td>${r.city}</td>
+        <td>$${(+r.total_sales_m).toFixed(3)}M</td>
+        <td>$${fmtN(r.avg_weekly_sales)}</td>
+        <td>${(+r.sales_share_pct||0).toFixed(2)}%</td>
+      </tr>`).join('');
+  } catch(e) {}
+}
+
+// ══ FORECAST ═════════════════════════════════════════════════════════════════
+let forecastLoaded = false;
+async function loadForecast() {
+  if (forecastLoaded) return; forecastLoaded = true;
+  // Model metrics
+  try {
+    const m = await api('/api/forecast/model-metrics');
+    document.getElementById('model-metrics-grid').innerHTML = `
+      <div class="metric-chip"><div class="label">Test MAE</div><div class="value" style="color:${COLORS.primary}">$${fmtN(m.mae)}</div></div>
+      <div class="metric-chip"><div class="label">Test RMSE</div><div class="value" style="color:${COLORS.info}">$${fmtN(m.rmse)}</div></div>
+      <div class="metric-chip"><div class="label">Test WAPE</div><div class="value" style="color:${COLORS.success}">${(+m.wape*100).toFixed(1)}%</div></div>
+      <div class="metric-chip"><div class="label">Baseline WAPE</div><div class="value" style="color:${COLORS.warning}">${(+m.baseline_wape*100).toFixed(1)}%</div></div>
+      <div class="metric-chip"><div class="label">Improvement</div><div class="value" style="color:${COLORS.success}">▲${(+m.improvement_pct).toFixed(1)}%</div></div>
+      <div class="metric-chip"><div class="label">Train Rows</div><div class="value">${fmtN(m.train_rows)}</div></div>
+      <div class="metric-chip"><div class="label">Test Rows</div><div class="value">${fmtN(m.test_rows)}</div></div>
+      <div class="metric-chip"><div class="label">Model</div><div class="value" style="font-size:14px">LightGBM</div></div>
+    `;
+    // Feature importance chart
+    if (m.top_features && m.top_features.length) {
+      const fi = m.top_features.slice(0,10);
+      mkChart('featureImportanceChart','bar',{
+        labels:fi.map(r=>r.feature||r.index),
+        datasets:[{label:'Importance',data:fi.map(r=>r.importance||r[Object.keys(r)[1]]),
+          backgroundColor:PALETTE,borderRadius:6}]
+      },{indexAxis:'y',plugins:{legend:{display:false}}});
+    }
+    // Model perf comparison
+    mkChart('modelPerfChart','bar',{
+      labels:['LightGBM','Baseline Mean'],
+      datasets:[{label:'WAPE (%)',data:[(+m.wape*100).toFixed(1),(+m.baseline_wape*100).toFixed(1)],
+        backgroundColor:[COLORS.success,COLORS.warning],borderRadius:8}]
+    },{scales:{y:{title:{display:true,text:'WAPE (%)'},max:Math.ceil(+m.baseline_wape*100+10)}}});
+  } catch(e) { document.getElementById('model-metrics-grid').innerHTML='<div style="color:var(--danger);font-size:13px;">⚠ Model metrics not available. Run setup.py first.</div>'; }
+
+  // Populate store select
+  try {
+    const stores = await api('/api/forecast/stores');
+    const sel = document.getElementById('forecastStoreSelect');
+    stores.forEach(s=>{ const o=document.createElement('option'); o.value=s; o.text='Store '+s; sel.appendChild(o); });
+  } catch(e) {}
+
+  loadForecastChart();
+}
+
+async function loadForecastChart() {
+  const sid = document.getElementById('forecastStoreSelect').value;
+  const url = sid ? `/api/forecast?store_id=${sid}` : '/api/forecast';
+  try {
+    let d = await api(url);
+    if (!d.length) return;
+
+    // Aggregate if all stores
+    let labels, predicted, lower, upper;
+    if (!sid) {
+      const byDate = {};
+      d.forEach(r=>{
+        if(!byDate[r.forecast_date]) byDate[r.forecast_date]={vals:[],lb:[],ub:[]};
+        byDate[r.forecast_date].vals.push(+r.predicted_sales);
+        byDate[r.forecast_date].lb.push(+r.lower_bound);
+        byDate[r.forecast_date].ub.push(+r.upper_bound);
+      });
+      const dates = Object.keys(byDate).sort();
+      labels    = dates;
+      predicted = dates.map(dt=>{ const v=byDate[dt].vals; return v.reduce((a,b)=>a+b,0)/v.length; });
+      lower     = dates.map(dt=>{ const v=byDate[dt].lb;   return v.reduce((a,b)=>a+b,0)/v.length; });
+      upper     = dates.map(dt=>{ const v=byDate[dt].ub;   return v.reduce((a,b)=>a+b,0)/v.length; });
+    } else {
+      labels    = d.map(r=>r.forecast_date);
+      predicted = d.map(r=>+r.predicted_sales);
+      lower     = d.map(r=>+r.lower_bound);
+      upper     = d.map(r=>+r.upper_bound);
+    }
+
+    mkChart('forecastChart','line',{
+      labels,
+      datasets:[
+        { label:'95% Upper Bound', data:upper, borderColor:'transparent',
+          backgroundColor:'rgba(79,70,229,.12)', fill:'+1', pointRadius:0 },
+        { label:'Predicted Sales', data:predicted,
+          borderColor:COLORS.primary, backgroundColor:'rgba(79,70,229,.05)',
+          fill:false, tension:.4, borderWidth:2.5, pointRadius:4 },
+        { label:'95% Lower Bound', data:lower, borderColor:'transparent',
+          backgroundColor:'rgba(79,70,229,.12)', fill:'-1', pointRadius:0 },
+      ]
+    },{
+      scales:{y:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'K'},title:{display:true,text:'Predicted Weekly Sales ($)'}}},
+      plugins:{tooltip:{callbacks:{label:ctx=>'$'+(+ctx.parsed.y/1000).toFixed(1)+'K'}}}
+    });
+  } catch(e) { console.error(e); }
+}
+
+// ══ ECONOMICS ════════════════════════════════════════════════════════════════
+let econLoaded = false;
+async function loadEconomics() {
+  if (econLoaded) return; econLoaded = true;
+  try {
+    const d = await api('/api/economics/trend');
+    mkChart('cpiChart','line',{
+      labels:d.map(r=>r.date),
+      datasets:[{label:'CPI',data:d.map(r=>+r.cpi),
+        borderColor:COLORS.info,backgroundColor:'rgba(59,130,246,.08)',fill:true,tension:.3,pointRadius:0}]
+    },{scales:{y:{title:{display:true,text:'CPI Value'}}}});
+    mkChart('unempChart','line',{
+      labels:d.map(r=>r.date),
+      datasets:[{label:'Unemployment %',data:d.map(r=>+r.unemployment_rate),
+        borderColor:COLORS.danger,backgroundColor:'rgba(239,68,68,.08)',fill:true,tension:.3,pointRadius:0}]
+    },{scales:{y:{title:{display:true,text:'Unemployment Rate (%)'}}}});
+
+    // CPI vs Sales scatter
+    mkChart('cpiSalesChart','scatter',{
+      datasets:[{label:'CPI vs Sales',
+        data:d.map(r=>({x:+r.cpi,y:+r.avg_sales})),
+        backgroundColor:'rgba(79,70,229,.5)',pointRadius:4}]
+    },{scales:{x:{title:{display:true,text:'CPI'}},y:{title:{display:true,text:'Avg Sales ($)'},ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'K'}}}});
+    mkChart('unempSalesChart','scatter',{
+      datasets:[{label:'Unemployment vs Sales',
+        data:d.map(r=>({x:+r.unemployment_rate,y:+r.avg_sales})),
+        backgroundColor:'rgba(239,68,68,.5)',pointRadius:4}]
+    },{scales:{x:{title:{display:true,text:'Unemployment (%)'}},y:{title:{display:true,text:'Avg Sales ($)'},ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'K'}}}});
+  } catch(e) {}
+
+  // IMF categories
+  try {
+    const cats = await api('/api/economics/imf-categories');
+    const sel = document.getElementById('imfCategorySelect');
+    sel.innerHTML = '';
+    cats.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.text=c; if(c==='All Items') o.selected=true; sel.appendChild(o); });
+  } catch(e) {}
+  loadImfChart();
+}
+
+async function loadImfChart() {
+  const cat = document.getElementById('imfCategorySelect').value;
+  try {
+    const d = await api(`/api/economics/imf?category=${encodeURIComponent(cat)}`);
+    if (!d.length) return;
+    if (charts['imfChart']) charts['imfChart'].destroy();
+    mkChart('imfChart','line',{
+      labels:d.map(r=>r.period),
+      datasets:[{label:cat+' CPI (IMF)',data:d.map(r=>+r.cpi_value),
+        borderColor:COLORS.purple,backgroundColor:'rgba(139,92,246,.08)',fill:true,tension:.3,pointRadius:0}]
+    },{scales:{y:{title:{display:true,text:'Index Value (2015=100)'}}}});
+  } catch(e) {}
+}
+
+// ══ WEATHER ══════════════════════════════════════════════════════════════════
+let weatherLoaded = false;
+async function loadWeather() {
+  if (weatherLoaded) return; weatherLoaded = true;
+  try {
+    const d = await api('/api/weather/temperature-impact');
+    mkChart('tempImpactChart','bar',{
+      labels:d.map(r=>r.temperature_cat+' ('+r.avg_temp_f+'°F)'),
+      datasets:[{label:'Avg Weekly Sales',data:d.map(r=>+r.avg_sales),
+        backgroundColor:[COLORS.info,COLORS.primary,COLORS.success,COLORS.warning,COLORS.danger],borderRadius:8}]
+    },{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'K'}}}});
+  } catch(e) {}
+
+  try {
+    const d = await api('/api/weather/fuel-impact');
+    mkChart('fuelChart','bar',{
+      labels:d.map(r=>r.fuel_category+' ($'+r.avg_fuel_price+')'),
+      datasets:[{label:'Avg Weekly Sales',data:d.map(r=>+r.avg_sales),
+        backgroundColor:[COLORS.success,COLORS.warning,COLORS.danger,COLORS.info],borderRadius:8}]
+    },{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'K'}}}});
+  } catch(e) {}
+
+  try {
+    const d = await api('/api/weather/scatter');
+    mkChart('tempScatterChart','scatter',{
+      datasets:[{label:'Temp°F vs Avg Sales',
+        data:d.filter(r=>+r.count>2).map(r=>({x:+r.temp_f,y:+r.avg_sales})),
+        backgroundColor:'rgba(20,184,166,.55)',pointRadius:5}]
+    },{scales:{
+      x:{title:{display:true,text:'Temperature (°F)'}},
+      y:{title:{display:true,text:'Average Weekly Sales ($)'},ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'K'}}
+    }});
+  } catch(e) {}
+}
+
+// ══ DW SCHEMA ════════════════════════════════════════════════════════════════
+let schemaLoaded = false;
+async function loadSchema() {
+  if (schemaLoaded) return; schemaLoaded = true;
+  try {
+    const s = await api('/api/schema');
+    const tableTypes = {
+      fact_sales:'fact', dim_date:'dim', dim_store:'dim',
+      dim_weather:'dim', dim_economics:'dim', imf_cpi_monthly:'supp',
+      forecasts:'supp', etl_log:'supp'
+    };
+    const icons = { fact:'🟢', dim:'🔵', supp:'🟡' };
+    const grid = document.getElementById('schemaGrid');
+    grid.innerHTML = Object.entries(s).map(([tbl,info])=>{
+      const tt = tableTypes[tbl]||'supp';
+      const cols = info.columns.map(c=>`
+        <div class="schema-col">
+          <span class="col-name">${c.name}</span>
+          <span class="col-type">${c.type}</span>
+          ${c.primary_key?'<span class="col-pk">PK</span>':''}
+        </div>`).join('');
+      return `
+        <div class="schema-table-card">
+          <div class="schema-table-name">
+            ${icons[tt]||'⚪'} ${tbl}
+            <span class="table-type-tag tag-${tt}">${tt==='fact'?'FACT':tt==='dim'?'DIM':'SUPP'}</span>
+          </div>
+          <div class="schema-row-count">${(+info.row_count).toLocaleString()} rows</div>
+          ${cols}
+        </div>`;
+    }).join('');
+  } catch(e) { document.getElementById('schemaGrid').innerHTML='<div>Error loading schema.</div>'; }
+}
+
+// ══ SQL QUERIES ═══════════════════════════════════════════════════════════════
+let queriesLoaded = false;
+async function loadQueries() {
+  if (queriesLoaded) return; queriesLoaded = true;
+  try {
+    const qs = await api('/api/sql-queries');
+    const container = document.getElementById('sqlQueriesContainer');
+    const qNames = Object.keys(qs);
+    container.innerHTML = qNames.map(name=>`
+      <div class="sql-card">
+        <div class="sql-header" onclick="toggleSQL('${name}')">
+          <div>
+            <div class="sql-qname">🔍 ${name.replace(/_/g,' ').replace(/q\d+/,m=>'Query '+m.replace('q',''))}</div>
+          </div>
+          <span style="color:var(--text-sm);font-size:12px;">Click to expand ▾</span>
+        </div>
+        <div class="sql-body" id="sql-body-${name}">
+          <pre>${escHtml(qs[name].trim())}</pre>
+          <button class="run-btn" onclick="runQuery('${name}')">▶ Run Query</button>
+          <div class="query-result" id="result-${name}"></div>
+        </div>
+      </div>`).join('');
+  } catch(e) {}
+}
+
+function escHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function toggleSQL(name) {
+  const body = document.getElementById('sql-body-'+name);
+  body.classList.toggle('open');
+}
+
+async function runQuery(name) {
+  const res = document.getElementById('result-'+name);
+  res.innerHTML = '<div class="loading"><div class="spinner"></div> Running…</div>';
+  try {
+    const d = await api('/api/run-query/'+name);
+    if (!d.length) { res.innerHTML='<div style="font-size:13px;color:var(--text-sm)">No results</div>'; return; }
+    const cols = Object.keys(d[0]);
+    res.innerHTML = `<table class="data-table">
+      <thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+      <tbody>${d.slice(0,20).map(r=>`<tr>${cols.map(c=>`<td>${r[c]!==null?r[c]:'-'}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table>
+    ${d.length>20?`<div style="font-size:12px;color:var(--text-sm);margin-top:6px">Showing first 20 of ${d.length} rows</div>`:''}`;
+  } catch(e) { res.innerHTML=`<div style="color:var(--danger);font-size:13px;">Error: ${e.message}</div>`; }
+}
+
+// ══ INSIGHTS ═════════════════════════════════════════════════════════════════
+let insightsLoaded = false;
+async function loadInsights() {
+  if (insightsLoaded) return; insightsLoaded = true;
+  try {
+    const [kpis, seasonal, top, weather, fuel] = await Promise.all([
+      api('/api/kpis'), api('/api/sales/seasonal'),
+      api('/api/stores/top?limit=3'), api('/api/weather/temperature-impact'),
+      api('/api/weather/fuel-impact')
+    ]);
+    const topS = seasonal.sort((a,b)=>b.avg_weekly_sales-a.avg_weekly_sales)[0];
+    const bottomS = seasonal[seasonal.length-1];
+    const topTemp = weather.sort((a,b)=>b.avg_sales-a.avg_sales)[0];
+    const topStore = top[0];
+
+    const insights = [
+      { color:'green', icon:'🏆', title:'Holiday Sales Lift',
+        body:`Holiday weeks generate <strong>${(+kpis.holiday_lift_pct||0).toFixed(1)}% more revenue</strong> than regular weeks. With ${kpis.total_weeks} weeks observed, prioritising inventory replenishment before holiday windows is critical for margin protection.`},
+      { color:'blue', icon:'🌿', title:'Seasonal Peak — '+topS.season,
+        body:`<strong>${topS.season}</strong> consistently delivers the highest average weekly sales at <strong>$${fmtN(topS.avg_weekly_sales)}</strong> per store. ${bottomS.season} is the weakest season at $${fmtN(bottomS.avg_weekly_sales)}. Seasonal inventory planning should be adjusted accordingly.`},
+      { color:'orange', icon:'🏪', title:'Store Concentration Risk',
+        body:`The top 3 stores (<strong>Stores ${top.map(r=>'#'+r.store_id).join(', ')}</strong>) collectively represent <strong>${top.reduce((s,r)=>s+(+r.sales_share_pct),0).toFixed(1)}%</strong> of total revenue. High concentration increases supply-chain risk — diversification investment is warranted.`},
+      { color:'red', icon:'🌡️', title:'Temperature-Sales Correlation',
+        body:`<strong>${topTemp?.temperature_cat} weather conditions</strong> (avg ${topTemp?.avg_temp_f}°F) correlate with the highest sales at $${fmtN(topTemp?.avg_sales)} average. Weather-based demand adjustment improves forecast accuracy for seasonal categories.`},
+      { color:'green', icon:'📉', title:'Macroeconomic Sensitivity',
+        body:`CPI increased steadily from ~160 to ~225 over 2010–2012 while average sales remained resilient, suggesting Walmart shoppers exhibit <strong>inelastic demand</strong> — a competitive strength during inflationary periods.`},
+      { color:'blue', icon:'⛽', title:'Fuel Price Impact',
+        body:`Fuel prices ranging $${fuel[0]?.avg_fuel_price}–$${fuel[fuel.length-1]?.avg_fuel_price}/gal correspond to average weekly sales differences of $${fmtN(Math.abs((+fuel[0]?.avg_sales)-(+fuel[fuel.length-1]?.avg_sales)))}. Higher fuel costs reduce discretionary spend — monitor fuel price forecasts for demand planning.`},
+      { color:'orange', icon:'🔮', title:'Forecast Methodology',
+        body:`The LightGBM model uses <strong>temporal lag features (1–52 weeks), rolling statistics, and external signals</strong> (temperature, CPI, unemployment). Recursive multi-step forecasting provides 12-week forward projections with 95% confidence bands.`},
+      { color:'red', icon:'📋', title:'Data Warehouse Recommendation',
+        body:`The star schema integrates 4 dimension tables with a single fact table (${(6435).toLocaleString()} rows). Extending with <strong>department-level</strong> data and <strong>promotional events</strong> as new dimensions would be the highest-value schema enhancement.`},
+    ];
+
+    document.getElementById('insightsGrid').innerHTML = insights.map(i=>`
+      <div class="insight-card ${i.color}">
+        <div class="insight-icon">${i.icon}</div>
+        <div class="insight-title">${i.title}</div>
+        <div class="insight-body">${i.body}</div>
+      </div>`).join('');
+  } catch(e) { console.error(e); }
+}
+
+// ══ Chart helper ═════════════════════════════════════════════════════════════
+function mkChart(id, type, data, extraOptions={}) {
+  if (charts[id]) charts[id].destroy();
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  charts[id] = new Chart(ctx, {
+    type,
+    data,
+    options: {
+      responsive:true,
+      maintainAspectRatio: true,
+      plugins: { legend:{ labels:{ boxWidth:12, font:{size:11} } } },
+      ...extraOptions,
+      plugins: {
+        legend:{ labels:{ boxWidth:12, font:{size:11} } },
+        ...(extraOptions.plugins||{}),
+      }
+    }
+  });
+  return charts[id];
+}
+
+// ══ Init ══════════════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', ()=>{ loadOverview(); });
+</script>
+</body>
+</html>
