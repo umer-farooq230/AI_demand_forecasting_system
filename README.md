@@ -1,8 +1,7 @@
 # Demand Forecasting System
-**Data Warehouse & Business Intelligence — Semester Project**
-Umer Farooq & Naveed Hayat | Bahria University
 
----
+ Retail demand forecasting system that combines machine learning, data warehousing, and business intelligence to predict product demand and analyze sales patterns. Includes automated data pipelines, forecasting models, economic/weather impact analysis, and an interactive dashboard for business insights.
+
 
 ## 🚀 Quick Start
 
